@@ -72,8 +72,12 @@ function mergeHistoricalDeltaV5(base,delta){
 async function syncEncryptedHealthV5(){
   const recovery=loadRecoveryKeyV5();if(!recovery)throw new Error('Importe sua chave de recuperação uma única vez.');
   const res=await fetch(`${HT_ENCRYPTED_DATA_URL}?t=${Date.now()}`,{cache:'no-store'});if(!res.ok)throw new Error('Não foi possível baixar a base criptografada.');
-  const payload=await res.json();const decrypted=await decryptHealthPayloadV5(payload,recovery);
-  const deltaRes=await fetch(`./health-delta-2026-11-25.enc.json?t=${Date.now()}`,{cache:'no-store'});if(!deltaRes.ok)throw new Error('Não foi possível baixar a atualização criptografada.');
-  const delta=await decryptHealthPayloadV5(await deltaRes.json(),recovery);
-  const merged=mergeHistoricalDeltaV5(decrypted,delta);savePrivateData(merged);data=merged;return data;
+  const payload=await res.json();let merged=await decryptHealthPayloadV5(payload,recovery);
+  const deltas=['./health-delta-2026-11-25.enc.json','./health-delta-2026-11-28.enc.json'];
+  for(const url of deltas){
+    const deltaRes=await fetch(`${url}?t=${Date.now()}`,{cache:'no-store'});if(!deltaRes.ok)throw new Error('Não foi possível baixar a atualização criptografada.');
+    const delta=await decryptHealthPayloadV5(await deltaRes.json(),recovery);
+    merged=mergeHistoricalDeltaV5(merged,delta);
+  }
+  savePrivateData(merged);data=merged;return data;
 }
