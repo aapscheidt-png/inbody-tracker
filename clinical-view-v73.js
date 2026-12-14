@@ -17,7 +17,7 @@ function fullSeries(series,canvas,readout){
  if(!groups.length)return false;
  const count=Math.max(...groups.map(g=>g.rows.length)),w=Math.max(640,100+count*84),rowH=groups.length>1?210:260,h=rowH*groups.length;
  const svg=el('svg',{viewBox:'0 0 '+w+' '+h,role:'img','aria-label':'Evolução completa, por ordem de coleta'});
- svg.style.width='max(100%, '+Math.ceil(w/2)+'px)';svg.style.height='100%';if(groups.length>1){svg.style.height=Math.max(360,h/1.5)+'px';canvas.style.alignItems='flex-start';}
+ svg.style.width='max(100%, '+w+'px)';svg.style.height='100%';if(groups.length>1){svg.style.height=Math.max(360,h/1.5)+'px';canvas.style.alignItems='flex-start';}
  groups.forEach((g,k)=>{
   const rows=g.rows.filter(r=>Number.isFinite(r.v)),base=k*rowH,L=56,R=44,T=base+36,B=base+rowH-43,vals=rows.map(r=>r.v);let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*.17,Math.abs(hi)*.025,.001);lo-=pad;hi+=pad;
   const x=i=>rows.length===1?(L+w-R)/2:L+(w-L-R)*i/(rows.length-1),y=v=>T+(B-T)*(hi-v)/(hi-lo);
@@ -32,7 +32,7 @@ function expand(svg){
  if(document.querySelector('.ht73-view'))return;
  const d=document.createElement('dialog');d.className='ht73-view';d.setAttribute('aria-label','Gráfico expandido');
  const stage=document.createElement('div');stage.className='ht73-stage';const head=document.createElement('div');head.className='ht73-head';const title=document.createElement('strong');title.textContent=titleFor(svg);const close=document.createElement('button');close.type='button';close.textContent='Fechar ×';head.append(title,close);
- const canvas=document.createElement('div');canvas.className='ht73-canvas';const note=document.createElement('p');note.className='ht73-note';note.textContent='Toque em um ponto para consultar o resultado. Deslize para ver todas as datas.';
+ const canvas=document.createElement('div');canvas.className='ht73-canvas';const note=document.createElement('p');note.className='ht73-note';note.textContent='Ordem de coleta; intervalos não proporcionais. Toque nos pontos e deslize para ver todas as datas. Traço interrompido: comparabilidade limitada.';
  let series;try{series=JSON.parse(svg.getAttribute(seriesAttr)||'null')}catch{}
  if(!fullSeries(series,canvas,note)){const clone=svg.cloneNode(true);clone.removeAttribute('id');clone.style.width='auto';clone.style.minWidth='100%';clone.querySelectorAll('[data-point]').forEach(n=>n.removeAttribute('data-point'));canvas.append(clone);note.textContent='Visualização ampliada do gráfico original. Consulte o histórico para os valores completos.';}
  stage.append(head,canvas,note);d.append(stage);document.body.append(d);
