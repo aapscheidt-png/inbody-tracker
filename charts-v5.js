@@ -40,17 +40,18 @@ function chartBodyPlotV6(rows,key,w,h,pad,compact=false){
  if(!compact)out+=`<text x="${xx}" y="${h-20}" text-anchor="${anchor}" font-size="23" fill="#a6b3c4">${esc(r.axis)}</text>`; }
  });return out;
 }
+function expandedBodySeriesV73(key,rows=bodyChartRowsV6(key)){return {title:bodyMetricLabel(key),unit:bodyMetricUnit(key),rows:rows.map((r,i)=>({date:r.reported?r.m.period:r.m.date,v:r.v,line:i?bodyLineV6(rows[i-1],r,key):'none'}))};}
 function renderHomeChart(svg){
  const defs=[['weightKg','Peso (kg)'],['skeletalMuscleKg','Massa muscular (kg)'],['bodyFatPct','Gordura corporal (%)']];
  const w=720,rowH=158;let html='';
  defs.forEach(([key,label],i)=>{const rows=bodyChartRowsV6(key);if(!rows.length)return;
  html+=`<g transform="translate(0 ${i*rowH})"><text x="20" y="25" font-size="25" font-weight="600" fill="#b7c4d4">${esc(label)}</text>${chartBodyPlotV6(rows,key,w,rowH,{l:26,r:26,t:54,b:20},true)}</g>`;});
- svg.setAttribute('viewBox','0 0 720 474');svg.setAttribute('role','img');svg.setAttribute('aria-label','Três gráficos separados de peso, massa muscular e gordura corporal, cada um com sua própria escala');svg.innerHTML=html;
+ svg.setAttribute('viewBox','0 0 720 474');svg.setAttribute('role','img');svg.setAttribute('aria-label','Três gráficos separados de peso, massa muscular e gordura corporal, cada um com sua própria escala');svg.innerHTML=html;window.HT73?.setSeries(svg,defs.map(([key])=>expandedBodySeriesV73(key)));
 }
 function renderBodyChart(svg,key){
- const rows=bodyChartRowsV6(key);if(!rows.length){svg.innerHTML='';return;}
+ const rows=bodyChartRowsV6(key);if(!rows.length){svg.innerHTML='';svg.removeAttribute('data-ht73-series');return;}
  svg.setAttribute('viewBox','0 0 720 450');svg.setAttribute('role','img');svg.setAttribute('aria-label',bodyMetricLabel(key)+' por mês e ano; datas completas no histórico');
- svg.innerHTML=chartBodyPlotV6(rows,key,720,450,{l:100,r:36,t:42,b:66});
+ svg.innerHTML=chartBodyPlotV6(rows,key,720,450,{l:100,r:36,t:42,b:66});window.HT73?.setSeries(svg,[expandedBodySeriesV73(key,rows)]);
 }
 function comparableLabSeriesV5(series){
   const ordered=series.filter(x=>x?.date&&x.value!==null&&x.value!==''&&Number.isFinite(Number(x.value))).slice().sort((a,b)=>a.date.localeCompare(b.date));
@@ -67,9 +68,9 @@ function comparableLabSeriesV5(series){
 }
 function labDateAxisV5(m){return String(m.date||'').split('-').reverse().join('/');}
 function renderLabChartV5(svg,series){
-  const valid=comparableLabSeriesV5(series);if(!valid.length){svg.innerHTML='<text class="axislabel" x="30" y="40">Sem série numérica para este marcador.</text>';return;}
+  const valid=comparableLabSeriesV5(series);if(!valid.length){svg.removeAttribute('data-ht73-series');svg.innerHTML='<text class="axislabel" x="30" y="40">Sem série numérica para este marcador.</text>';return;}
   const refItem=valid.at(-1),band=referenceNumericBand(refItem),target=referenceNumericTarget(refItem),extra=[...(band||[]),target?.value];const [lo,hi]=domain(valid.map(x=>Number(x.value)),extra);const pad={l:74,r:30,t:38,b:64},w=720,h=450,iw=w-pad.l-pad.r,ih=h-pad.t-pad.b;const x=i=>pad.l+(valid.length===1?iw/2:iw*i/(valid.length-1)),y=v=>pad.t+ih-(v-lo)/(hi-lo)*ih;let html=svgGrid(w,h,pad,5);if(valid.length===1){html+=statusBand(band,y,w,pad);if(target)html+=targetLine(target.value,y,w,pad,`referência ${target.operator||''}`);}
   for(let i=0;i<=4;i++){const v=hi-(hi-lo)*i/4;html+=`<text class="axislabel" x="4" y="${pad.t+ih*i/4+5}">${fmtFlex(v)}</text>`;}
   const pts=valid.map((m,i)=>[x(i),y(Number(m.value))]),color='#31d69a';if(pts.length>1){const area=`M ${pts[0][0]} ${pad.t+ih} `+pts.map(p=>`L ${p[0]} ${p[1]}`).join(' ')+` L ${pts.at(-1)[0]} ${pad.t+ih} Z`;html+=`<path class="area" fill="${color}" d="${area}"/>`;}
-  html+=`<path class="series" stroke="${color}" d="${svgPath(pts)}"/>`;pts.forEach((p,j)=>{const anchor=j===0?'start':j===pts.length-1?'end':'middle',dx=j===0?6:j===pts.length-1?-6:0,ly=clamp(p[1]+(j%2?-14:22),pad.t+13,h-pad.b+22);html+=`<circle class="point" fill="${color}" cx="${p[0]}" cy="${p[1]}" r="7"/><text class="point-label readable" fill="${color}" text-anchor="${anchor}" x="${p[0]+dx}" y="${ly}">${esc(fmtFlex(valid[j].value))}</text>`;});html+=valid.map((m,i)=>`<text class="axislabel" text-anchor="middle" x="${x(i)}" y="${h-13}">${labDateAxisV5(m)}</text>`).join('');svg.innerHTML=html;
+  html+=`<path class="series" stroke="${color}" d="${svgPath(pts)}"/>`;pts.forEach((p,j)=>{const anchor=j===0?'start':j===pts.length-1?'end':'middle',dx=j===0?6:j===pts.length-1?-6:0,ly=clamp(p[1]+(j%2?-14:22),pad.t+13,h-pad.b+22);html+=`<circle class="point" fill="${color}" cx="${p[0]}" cy="${p[1]}" r="7"/><text class="point-label readable" fill="${color}" text-anchor="${anchor}" x="${p[0]+dx}" y="${ly}">${esc(fmtFlex(valid[j].value))}</text>`;});html+=valid.map((m,i)=>`<text class="axislabel" text-anchor="middle" x="${x(i)}" y="${h-13}">${labDateAxisV5(m)}</text>`).join('');svg.innerHTML=html;window.HT73?.setSeries(svg,[{title:'Resultados laboratoriais',unit:valid[0].unit,rows:valid.map(r=>({date:r.date,v:r.value}))}]);
 }
